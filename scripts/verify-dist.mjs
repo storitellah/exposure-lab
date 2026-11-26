@@ -135,7 +135,7 @@ if (!scriptSrc) {
  * too: if _redirects were evaluated FIRST, would each built asset still
  * resolve to itself rather than to index.html?
  */
-for (const assetPath of [scriptSrc, styleSrc, '/sw.js', '/manifest.webmanifest'].filter(Boolean)) {
+for (const assetPath of [scriptSrc, styleSrc, '/sw.js', '/manifest.webmanifest', '/precache.json'].filter(Boolean)) {
   const rule = redirects.find((r) => matchPattern(r.from, assetPath));
   if (!rule) continue; // no rule can touch it — safe
   const target = rule.from.endsWith('/*') && rule.to.includes(':splat')

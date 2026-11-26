@@ -7,13 +7,20 @@
  *   never trapped on an obsolete version.
  * - Blob/data URLs, POSTs and cross-origin requests are never touched.
  */
-const VERSION = 'v1.3.0';
+const VERSION = 'v1.3.1';
 const CACHE_NAME = `tatu-lab-${VERSION}`;
 const SHELL = ['/', '/manifest.webmanifest', '/icons/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png'];
 
+// The build writes precache.json, the list of every script, style and font in
+// /assets. The worker stores them all on install, so the app works offline after
+// one visit, including pages and fonts that had not loaded yet.
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL)).catch(() => undefined),
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await cache.addAll(SHELL);
+      const list = await (await fetch('/precache.json', { cache: 'reload' })).json();
+      await Promise.all(list.map((a) => cache.add(a).catch(() => undefined)));
+    }).catch(() => undefined),
   );
 });
 

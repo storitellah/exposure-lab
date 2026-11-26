@@ -13,6 +13,8 @@
 /icons/*             /icons/:splat             200
 /sw.js               /sw.js                    200
 /manifest.webmanifest /manifest.webmanifest    200
+/precache.json       /precache.json            200
+/ko-fi.webp          /ko-fi.webp               200
 /robots.txt          /robots.txt               200
 /sitemap.xml         /sitemap.xml              200
 

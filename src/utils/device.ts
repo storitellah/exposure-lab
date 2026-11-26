@@ -60,3 +60,20 @@ export function onInstallAvailable(cb: () => void): () => void {
 export function clearInstallPrompt(): void {
   deferredInstall = null;
 }
+
+/** True when the app is already running as an installed app. */
+export function isStandalone(): boolean {
+  return window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+}
+
+/**
+ * Safari has no install prompt, so on iPhone, iPad and Mac the Install app
+ * button explains how to add the app instead. Returns which steps to show.
+ */
+export function installHelpPlatform(): 'ios' | 'mac' | null {
+  const ua = navigator.userAgent;
+  const iOS = /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (iOS) return 'ios';
+  const macSafari = /Macintosh/.test(ua) && /Version\/(1[7-9]|[2-9]\d)/.test(ua) && /Safari\//.test(ua) && !/Chrome|Chromium|Edg|Firefox|OPR/.test(ua);
+  return macSafari ? 'mac' : null;
+}

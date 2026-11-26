@@ -7,7 +7,7 @@ import { Link, useRouter } from '../router';
 import { useI18n, type Language } from '../i18n';
 import { useStore } from '../state/store';
 import { APP_VERSION } from '../version';
-import { getInstallPrompt, onInstallAvailable, clearInstallPrompt } from '../utils/device';
+import { getInstallPrompt, onInstallAvailable, clearInstallPrompt, installHelpPlatform, isStandalone } from '../utils/device';
 import { onServiceWorkerUpdate } from '../sw-registration';
 import { Wordmark } from './Wordmark';
 import { StoritellahLink } from './StoritellahLink';
@@ -20,6 +20,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const [updateReady, setUpdateReady] = useState(false);
   const [installable, setInstallable] = useState(!!getInstallPrompt());
   const settingsRef = useRef<HTMLDialogElement>(null);
+  const installHelpRef = useRef<HTMLDialogElement>(null);
+  const [helpPlatform] = useState(() => (isStandalone() ? null : installHelpPlatform()));
   const { navigate } = useRouter();
 
   // Documented optional shortcuts: G gallery, P print, H help/glossary.
@@ -57,8 +59,11 @@ export function Layout({ children }: { children: ReactNode }) {
       await prompt.prompt();
       clearInstallPrompt();
       setInstallable(false);
+      return;
     }
+    if (helpPlatform) installHelpRef.current?.showModal();
   };
+  const canInstall = installable || helpPlatform !== null;
 
   const navItems: { to: string; label: string }[] = [
     { to: '/', label: t('navHome') },
@@ -100,7 +105,17 @@ export function Layout({ children }: { children: ReactNode }) {
           {navItems.map((item) => (
             <Link key={item.to} to={item.to} onNavigate={() => setNavOpen(false)}>{item.label}</Link>
           ))}
+          {canInstall && (
+            <button type="button" className="nav-install" onClick={() => { setNavOpen(false); void install(); }}>
+              {t('installApp')}
+            </button>
+          )}
         </nav>
+        {canInstall && (
+          <button type="button" className="btn install-btn" onClick={() => void install()} data-testid="install-app">
+            {t('installApp')}
+          </button>
+        )}
         <button
           type="button"
           className="icon-btn"
@@ -127,7 +142,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <Wordmark size={44} />
             <div>
               <p className="footer-name">{t('appName')}</p>
-              <p className="footer-by">{t('byPrefix')} <StoritellahLink /></p>
+              <p className="footer-by">{t('byPrefix')} <StoritellahLink /> · <a className="kofi" href="https://ko-fi.com/kiberastories" target="_blank" rel="noopener noreferrer"><img src="/ko-fi.webp" alt="" width={20} height={16} />{t('tipKofi')}</a></p>
               <p className="footer-tagline">{t('tagline')}</p>
             </div>
           </div>
@@ -217,7 +232,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <input type="checkbox" checked={state.prefs.largeControls} onChange={(e) => dispatch({ type: 'set-prefs', patch: { largeControls: e.target.checked } })} />
             {t('largeControls')}
           </label>
-          {installable && (
+          {canInstall && (
             <button type="button" className="btn primary" onClick={() => void install()}>{t('installApp')}</button>
           )}
           <button
@@ -231,6 +246,13 @@ export function Layout({ children }: { children: ReactNode }) {
             {t('fullscreen')}
           </button>
         </div>
+        <form method="dialog" style={{ marginTop: '1rem' }}>
+          <button className="btn primary">{t('close')}</button>
+        </form>
+      </dialog>
+      <dialog ref={installHelpRef} aria-labelledby="install-help-title">
+        <h2 id="install-help-title" style={{ marginTop: 0 }}>{t('installHelpTitle')}</h2>
+        <p>{helpPlatform === 'mac' ? t('installHelpMac') : t('installHelpIOS')}</p>
         <form method="dialog" style={{ marginTop: '1rem' }}>
           <button className="btn primary">{t('close')}</button>
         </form>
